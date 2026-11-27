@@ -19,6 +19,7 @@ from .models import RawEvent
 from .notify import esc, telegram
 from .sources import build_source
 from .state import STOP, LIVE
+from .memory import release as release_memory
 from .llm import Deferred, cache_key
 from .mailer import clean_email, notify_organizer
 from .store import FINAL, Store
@@ -216,6 +217,8 @@ class Pipeline:
                         stop = True
                         break
                     LIVE.update(done=n, current=raw.title or raw.url)
+                    if n % 25 == 0:
+                        release_memory()
                     try:
                         if self.process(raw, today):
                             new_count += 1

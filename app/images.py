@@ -77,10 +77,13 @@ def render_pdf(http: Http, url: str) -> tuple[Picture | None, str]:
         r = http.get(url, timeout=60)
         if len(r.content) > 30 * 1024 * 1024:
             return None, ""
-        doc = fitz.open(stream=r.content, filetype="pdf")
-        text = "\n".join(doc[i].get_text() for i in range(min(3, doc.page_count)))
-        pix = doc[0].get_pixmap(dpi=130)
-        img = Image.open(io.BytesIO(pix.tobytes("png")))
+        with fitz.open(stream=r.content, filetype="pdf") as doc:
+            text = "\n".join(doc[i].get_text() for i in range(min(3, doc.page_count)))
+            pix = doc[0].get_pixmap(dpi=130)
+            png = pix.tobytes("png")
+            del pix
+        fitz.TOOLS.store_shrink(100)  # svuota la cache interna di MuPDF
+        img = Image.open(io.BytesIO(png))
         return _normalize(img, url, from_pdf=True), text[:4000]
     except Exception as e:  # noqa: BLE001
         log.warning("PDF non leggibile %s: %s", url, e)

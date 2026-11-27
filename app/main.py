@@ -13,6 +13,7 @@ from .config import Settings
 from .pipeline import Pipeline
 from .state import CONTINUOUS, LIVE, RING, RUN_LOCK, STOP
 from .store import Store
+from .memory import release as release_memory
 
 log = logging.getLogger("mep-eventi")
 
@@ -43,6 +44,7 @@ def run_once(st: Settings, dry: bool, source: str | None, limit: int | None, tri
         log.exception("esecuzione fallita")
     finally:
         RUN_LOCK.release()
+        release_memory("fine giro")
     return True
 
 
