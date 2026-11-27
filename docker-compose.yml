@@ -5,6 +5,9 @@ services:
     image: ${IMAGE:-ghcr.io/tuo-utente/mep-eventi:latest}
     pull_policy: always
     container_name: mep-eventi
+    # limite di memoria: se lo supera il container si riavvia invece di saturare lo swap del Raspberry
+    mem_limit: 512m
+    memswap_limit: 768m   # RAM + swap massimi
     restart: unless-stopped
     ports:
       - "${WEB_HOST_PORT:-8095}:8080"   # interfaccia web: http://homeassistant.local:8095
