@@ -16,7 +16,7 @@ sources:
   - id: valseriana
     type: wp_valseriana
     enabled: true
-    name: "VisitValSeriana (Promoserio)"
+    name: "www.valseriana.eu (Promoserio)"
     base_url: https://www.valseriana.eu
     zona: "Val Seriana e Val di Scalve"
     provincia: BG

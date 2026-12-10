@@ -436,3 +436,10 @@ def test_batch_cap_does_not_block_cached(st, monkeypatch):
     assert len(llm.queue) == 1                      # il secondo non entra: tetto raggiunto
     store.llm_cache_put("s|3|E3", '{"is_event": true}')
     assert llm.analyze(mk(3), TODAY, None)["is_event"]   # i risultati già pronti si usano comunque
+
+
+def test_source_footer_credit():
+    from app.pipeline import source_footer
+    h = source_footer("www.valseriana.eu (Promoserio)", "https://www.valseriana.eu/eventi/x/")
+    assert '>www.valseriana.eu</a> (Promoserio)</em>' in h and 'href="https://www.valseriana.eu/eventi/x/"' in h
+    assert source_footer("Comune di Clusone", "u").count("</a></em>") == 1

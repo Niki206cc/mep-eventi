@@ -123,6 +123,14 @@ def plan_slots(data: dict, today: date, st: Settings) -> tuple[str, list[Slot]]:
 
 
 # ---------------------------------------------------------------------- report
+def source_footer(name: str, url: str) -> str:
+    """'www.valseriana.eu (Promoserio)' -> Fonte: <a>www.valseriana.eu</a> (Promoserio)."""
+    label, _, rest = (name or "").partition(" (")
+    extra = f" ({esc(rest)}" if rest else ""
+    return (f'<p class="mep-fonte"><em>Fonte: <a href="{url}" target="_blank" rel="noopener nofollow">'
+            f'{esc(label)}</a>{extra}</em></p>')
+
+
 class LLMBudgetReached(Exception):
     """Raggiunto il numero massimo di analisi IA per questo giro."""
 
@@ -446,8 +454,7 @@ class Pipeline:
         start, end = slot.wp_dates()
         desc = sanitize_html(data.get("description_html") or "")
         if self.st.add_source_link:
-            desc += (f'\n<p class="mep-fonte"><em>Fonte: <a href="{raw.url}" target="_blank" '
-                     f'rel="noopener nofollow">{esc(raw.source_name)}</a></em></p>')
+            desc += "\n" + source_footer(raw.source_name, raw.url)
         payload = {
             "title": (data.get("title") or raw.title).strip()[:150],
             "description": desc,
