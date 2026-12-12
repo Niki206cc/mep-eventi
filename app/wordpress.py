@@ -24,6 +24,32 @@ def similar(a: str, b: str) -> float:
     return SequenceMatcher(None, norm(a), norm(b)).ratio()
 
 
+_GENERIC = set("""natale natalizio natalizia natalizi concerto concerti mostra festa feste serata serate evento eventi
+letture lettura bambini ragazzi famiglie biblioteca laboratorio laboratori santa lucia mercatino mercatini piazza
+teatro spettacolo incontro presentazione libro visita visite guidata guidate presso della delle degli dello nella
+nelle negli alla alle agli dalla dalle sulla sulle sotto sopra dopo prima anche questa questo edizione inverno
+invernale dicembre gennaio febbraio marzo aprile maggio giugno luglio agosto settembre ottobre novembre
+sabato domenica lunedi martedi mercoledi giovedi venerdi comune parrocchiale chiesa centro""".split())
+
+
+def _words(t: str, city: str | None = None) -> set[str]:
+    skip = set(norm(city or "").split())
+    return {w for w in norm(t).split() if len(w) > 3 and w not in _GENERIC and w not in skip}
+
+
+def same_event(a: str, b: str, city: str | None = None) -> bool:
+    """Titoli scritti in modo diverso per lo stesso evento (fonti diverse, IA che riformula)."""
+    if similar(a, b) > 0.82:
+        return True
+    wa, wb = _words(a, city), _words(b, city)
+    common = wa & wb
+    shortest = min(len(wa), len(wb))
+    if not shortest:
+        return False
+    need = 1 if shortest == 1 else 2   # titolo con una sola parola distintiva (es. "Pastorelle")
+    return len(common) >= need and len(common) / shortest >= 0.6
+
+
 def clean_url(v) -> str | None:
     """Sito dell'organizzatore valido per The Events Calendar, oppure None."""
     if not v or not isinstance(v, str):

@@ -460,3 +460,16 @@ def test_purge_keeps_running_long_events(st):
     s.save("a", "vecchia", title="Senza fine", status="created", event_date="2020-01-01")
     s.purge()
     assert s.get("a", "lunga") and not s.get("a", "finita") and not s.get("a", "vecchia")
+
+
+def test_same_event_cross_source():
+    from app.wordpress import same_event
+    yes = [("Aperitivi letterari in biblioteca a Darfo Boario Terme", "Aperitivi letterari alla Biblioteca di Darfo", "Darfo Boario Terme"),
+           ("Pastorelle di Natale con la Banda Cittadina a Darfo Boario Terme", "Pastorelle di Natale a Darfo Boario Terme", "Darfo Boario Terme"),
+           ("Sabati Legosi: gioco creativo con i mattoncini in biblioteca a Sale Marasino", "Sabati Legosi: gioco creativo con i mattoncini a Sale Marasino", "Sale Marasino"),
+           ("Voci di Natale, concerto all'Auditorium Modernissimo di Nembro", "Voci di Natale – Tempus Nativitatis al Modernissimo di Nembro", "Nembro")]
+    no = [("Babbo Natale in Roller a Sarnico", "La Lettera di Natale con il Battello a Sarnico", "Sarnico"),
+          ("Concerto di Natale del Coro Alpino", "Concerto di Natale della Banda Cittadina", "Clusone"),
+          ("Laboratorio creativo di Natale per bambini a Sarnico", "Babbo Natale in Roller a Sarnico", "Sarnico")]
+    assert all(same_event(a, b, c) for a, b, c in yes)
+    assert not any(same_event(a, b, c) for a, b, c in no)

@@ -23,7 +23,7 @@ from .memory import release as release_memory
 from .llm import Deferred, cache_key
 from .mailer import clean_email, notify_organizer
 from .store import FINAL, Store
-from .wordpress import SiteDownError, WordPress, norm, similar
+from .wordpress import SiteDownError, WordPress, norm, same_event, similar
 
 log = logging.getLogger(__name__)
 
@@ -390,7 +390,8 @@ class Pipeline:
             for fp in self.store.fingerprints_on(day):
                 if (fp["source_id"], fp["uid"]) == (raw.source_id, raw.uid):
                     continue
-                if similar(fp["title"], title) > 0.82 and (not city or not fp["city"] or norm(fp["city"]) == norm(city)):
+                same_city = not city or not fp["city"] or norm(fp["city"]) == norm(city)
+                if same_city and (same_event(fp["title"], title, city) or same_event(fp["title"], raw.title or "", city)):
                     dup = fp["wp_id"]
                     break
             if dup is None and self.st.check_existing_on_site:
