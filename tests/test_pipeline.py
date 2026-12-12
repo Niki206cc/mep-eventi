@@ -443,3 +443,20 @@ def test_source_footer_credit():
     h = source_footer("www.valseriana.eu (Promoserio)", "https://www.valseriana.eu/eventi/x/")
     assert '>www.valseriana.eu</a> (Promoserio)</em>' in h and 'href="https://www.valseriana.eu/eventi/x/"' in h
     assert source_footer("Comune di Clusone", "u").count("</a></em>") == 1
+
+
+def test_clean_url_for_organizer():
+    from app.wordpress import clean_url
+    assert clean_url("www.museo.it") == "https://www.museo.it"
+    assert clean_url("https://x.it/pagina") == "https://x.it/pagina"
+    assert clean_url("Facebook Pro Loco") is None and clean_url("non disponibile") is None and clean_url(None) is None
+
+
+def test_purge_keeps_running_long_events(st):
+    from app.store import Store
+    s = Store(st.data_dir)
+    s.save("a", "lunga", title="Mostra", status="created", event_date="2026-01-01", event_end="2099-01-01")
+    s.save("a", "finita", title="Sagra", status="created", event_date="2020-01-01", event_end="2020-01-02")
+    s.save("a", "vecchia", title="Senza fine", status="created", event_date="2020-01-01")
+    s.purge()
+    assert s.get("a", "lunga") and not s.get("a", "finita") and not s.get("a", "vecchia")

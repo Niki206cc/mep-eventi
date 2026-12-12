@@ -119,6 +119,12 @@ def make_handler(app: App):
             self.send_header("WWW-Authenticate", 'Basic realm="MEP Eventi"')
             self.end_headers()
 
+        def handle_one_request(self):
+            try:
+                super().handle_one_request()
+            except (BrokenPipeError, ConnectionResetError):
+                pass   # il browser ha chiuso la pagina prima della risposta: niente da segnalare
+
         def _send(self, code: int, body: bytes, ctype: str):
             self.send_response(code)
             self.send_header("Content-Type", ctype)

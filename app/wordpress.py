@@ -24,6 +24,18 @@ def similar(a: str, b: str) -> float:
     return SequenceMatcher(None, norm(a), norm(b)).ratio()
 
 
+def clean_url(v) -> str | None:
+    """Sito dell'organizzatore valido per The Events Calendar, oppure None."""
+    if not v or not isinstance(v, str):
+        return None
+    v = v.strip().split()[0].rstrip(".,;)")
+    if not re.match(r"^https?://", v, re.I):
+        if not re.match(r"^(www\.)?[a-z0-9-]+(\.[a-z0-9-]+)+(/\S*)?$", v, re.I):
+            return None
+        v = "https://" + v
+    return v if re.match(r"^https?://[a-z0-9-]+(\.[a-z0-9-]+)+(:\d+)?(/\S*)?$", v, re.I) else None
+
+
 class WordPressError(RuntimeError):
     pass
 
@@ -163,11 +175,27 @@ class WordPress:
         if cached:
             return cached
         # come per i luoghi: solo cache locale, nessuna ricerca pesante sul sito
-        payload = {"organizer": o["name"], "status": "publish"}
-        for k in ("phone", "email", "website"):
-            if o.get(k):
-                payload[k] = o[k]
-        x = self._req("POST", "/tribe/events/v1/organizers", json=payload)
+        payload = {"organizer": o["name"][:150], "status": "publish"}
+        web = clean_url(o.get("website"))
+        if web:
+            payload["website"] = web
+        mail = (o.get("email") or "").strip()
+        if re.match(r"^[^@\s]+@[^@\s]+\.[a-z]{2,}$", mail, re.I):
+            payload["email"] = mail
+        if o.get("phone"):
+            payload["phone"] = str(o["phone"])[:40]
+        try:
+            x = self._req("POST", "/tribe/events/v1/organizers", json=payload)
+        except WordPressError as e:
+            if "400" not in str(e):
+                raise
+            # un dato non valido (sito, email...) non deve bloccare l'evento: riprova col solo nome
+            log.warning("organizzatore %r rifiutato (%s): riprovo col solo nome", o["name"], str(e)[:120])
+            try:
+                x = self._req("POST", "/tribe/events/v1/organizers",
+                              json={"organizer": payload["organizer"], "status": "publish"})
+            except WordPressError:
+                return None
         self.store.cache_set("org", key, x["id"])
         return x["id"]
 

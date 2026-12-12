@@ -86,7 +86,7 @@ class Store:
         self.db.execute("PRAGMA journal_mode=WAL")
         self.db.executescript(SCHEMA)
         cols = {r["name"] for r in self.db.execute("PRAGMA table_info(items)")}
-        for col in ("event_date", "city", "source_name", "image_url", "created_at", "org_email", "event_url", "mail_sent", "mail_mode"):
+        for col in ("event_date", "city", "source_name", "image_url", "created_at", "org_email", "event_url", "mail_sent", "mail_mode", "event_end"):
             if col not in cols:
                 self.db.execute(f"ALTER TABLE items ADD COLUMN {col} TEXT")
         if "created_at" not in cols:
@@ -268,13 +268,16 @@ class Store:
         """Elimina il registro degli eventi conclusi da tempo, i vecchi giri e le analisi IA non più utili."""
         cur = self.db.cursor()
         out = {}
+        # si guarda la FINE dell'evento: una mostra iniziata mesi fa ma ancora in corso resta nel registro
+        # (altrimenti verrebbe ricreata ogni giorno). Righe vecchie senza data di fine: solo dopo un anno.
         out["eventi_passati"] = cur.execute(
-            "DELETE FROM items WHERE event_date IS NOT NULL AND event_date < date('now', ?)",
+            "DELETE FROM items WHERE (event_end IS NOT NULL AND event_end < date('now', ?)) "
+            "OR (event_end IS NULL AND event_date IS NOT NULL AND event_date < date('now','-365 days'))",
             (f"-{keep_past_days} days",)).rowcount
         out["scartati_vecchi"] = cur.execute(
             "DELETE FROM items WHERE event_date IS NULL AND status NOT IN ('created','updated') "
             "AND last_seen < datetime('now','-180 days')").rowcount
-        out["impronte"] = cur.execute("DELETE FROM fingerprints WHERE day < date('now','-30 days')").rowcount
+        out["impronte"] = cur.execute("DELETE FROM fingerprints WHERE day < date('now','-400 days')").rowcount
         out["giri"] = cur.execute("DELETE FROM runs WHERE started < datetime('now','-90 days')").rowcount
         out["analisi_ia"] = cur.execute("DELETE FROM llm_cache WHERE created < datetime('now','-30 days')").rowcount
         cur.execute("UPDATE items SET note=NULL WHERE status IN ('created','updated') AND note=''")

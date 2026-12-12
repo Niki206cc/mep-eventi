@@ -421,6 +421,7 @@ class Pipeline:
         self.store.save(raw.source_id, raw.uid, url=raw.url, title=title, status="created", wp_ids=created,
                         media_id=media_id, content_hash=h, attempts=0, note="", source_name=raw.source_name,
                         event_date=todo[0].start_day.isoformat(), city=city,
+                        event_end=max(x.end_day for x in todo).isoformat(),
                         image_url=best.source_url if best else None)
         self._after_create(raw, data, title, created, first_url)
         first = todo[0].start_day.strftime("%d/%m")

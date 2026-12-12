@@ -252,6 +252,7 @@ sources:
     name: "Altobrembo"
     base_url: https://www.altobrembo.it
     rest_base: evento
+    per_page: 10   # il sito è lento: pagine piccole per evitare i timeout
     modified_days: 90
     max_pages: 1
     place_taxonomy: luogo
